@@ -36,9 +36,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [theme, setThemeState] = useState<Theme>('light');
+  const [theme, setThemeState] = useState<Theme>(() => (localStorage.getItem('aegle-theme') as Theme) || 'light');
 
   useEffect(() => {
+    const savedTheme = (localStorage.getItem('aegle-theme') as Theme) || 'light';
+    setThemeState(savedTheme);
+    applyThemeToDOM(savedTheme);
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
@@ -56,8 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loadProfile(session.user.id);
       } else {
         setProfile(null);
-        setThemeState('light');
-        applyThemeToDOM('light');
+        const savedTheme = (localStorage.getItem('aegle-theme') as Theme) || 'light';
+        setThemeState(savedTheme);
+        applyThemeToDOM(savedTheme);
         setLoading(false);
       }
     });
@@ -142,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setTheme = async (newTheme: Theme) => {
     setThemeState(newTheme);
     applyThemeToDOM(newTheme);
+    localStorage.setItem('aegle-theme', newTheme);
     if (user) {
       await supabase.from('profiles').update({ theme: newTheme, updated_at: new Date().toISOString() }).eq('id', user.id);
       setProfile(prev => prev ? { ...prev, theme: newTheme } : prev);
